@@ -601,6 +601,11 @@ export class SessionRepository {
         normalizePlayerName(knownPlayerWithSameId.name) === normalizedName
           ? knownPlayerWithSameId
           : (knownPlayerByName.get(normalizedName) ?? player);
+      // A repaired identity must never acquire new references, even from an old client.
+      if (resolvedPlayer.id === player.id && !knownPlayerWithSameId) {
+        const stored = this.db.prepare("SELECT active FROM players WHERE id = ?").get(player.id);
+        if (stored?.active === 0) throw new PlayerIdentityConflictError(player.name);
+      }
       playerIdMap.set(player.id, resolvedPlayer.id);
       return resolvedPlayer;
     });

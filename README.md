@@ -118,6 +118,19 @@ Only finalized, non-voided tables are included in analytics. `/share/` remains
 an explicitly generated read-only snapshot and does not expose result-history
 listing APIs.
 
+### Duplicate player identities
+
+Rankings use player IDs. Historical imports or older clients can leave two IDs
+with the same name; the current name-matching save logic prevents new duplicates
+but does not merge existing history. Check the authenticated `/api/analytics`
+and `/api/players` responses to distinguish separate IDs from a rendering issue.
+
+Use the [player identity repair procedure](docs/player-identity-repair.md) to
+inspect a checked backup and merge an explicitly reviewed pair of IDs. The tool
+preserves scores and history, defaults to a rollback-only dry run, and rejects
+stale versions, excessive row counts, and identities sharing a table. Same-name
+players are never merged automatically by the analytics view.
+
 Useful checks:
 
 ```sh
