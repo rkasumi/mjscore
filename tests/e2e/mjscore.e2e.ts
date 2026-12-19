@@ -104,7 +104,7 @@ test("shows the API reason when a session save is rejected", async ({ page }) =>
   ).toBeVisible();
 });
 
-test("switches display mode between first and rank-up conditions", async ({ page }) => {
+test("rotates first-place conditions beside the pace estimate in display mode", async ({ page }) => {
   const session = {
     id: "display-session",
     createdAt: "2026-07-19T00:00:00.000Z",
@@ -134,32 +134,19 @@ test("switches display mode between first and rank-up conditions", async ({ page
     });
   });
 
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.clock.install();
   await page.goto("/?display=1");
 
-  await expect(page.getByRole("heading", { name: "逆転条件" })).toBeVisible();
-  const firstTab = page.getByRole("tab", { name: "1位条件" });
-  const rankUpTab = page.getByRole("tab", { name: "着順アップ条件" });
-  await expect(firstTab).toHaveAttribute("aria-selected", "true");
-  for (const playerName of ["A", "B", "C", "D"]) {
-    await expect(page.getByLabel(`${playerName}の逆転条件`)).toBeVisible();
-  }
-  await expect(page.getByText("総合1位キープ")).toBeVisible();
-  const secondPlaceCard = page.getByLabel("Bの逆転条件");
-  await expect(secondPlaceCard).toContainText("首位条件（参考）");
-  await expect(secondPlaceCard).toContainText("Aとトップラス");
-  await expect(secondPlaceCard).toContainText("80,000点差");
-  await expect(page.getByText(/自分[1-4]着/)).toHaveCount(0);
-
-  await rankUpTab.click();
-
-  await expect(rankUpTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByLabel("Aの逆転条件")).toContainText("現在トップです");
-  await expect(page.getByLabel("Cの逆転条件")).toContainText(
-    "Bより上30,000点差",
-  );
-  const fourthPlaceCard = page.getByLabel("Dの逆転条件");
-  await expect(fourthPlaceCard).toContainText("総合3位へ");
-  await expect(fourthPlaceCard).toContainText("Cとトップ3着");
+  const ticker = page.getByText("逆転条件", { exact: true }).locator("..");
+  const pace = page.getByText("半荘ペース");
+  await expect(ticker).toContainText("A:");
+  await expect(ticker).toBeInViewport({ ratio: 1 });
+  await expect(pace).toBeInViewport({ ratio: 1 });
+  await page.clock.fastForward(10000);
+  await expect(ticker).toContainText("B:");
+  await expect(ticker).not.toContainText("A:");
+  await expect(ticker).toBeInViewport({ ratio: 1 });
 });
 
 test("reuses a known player identity when replacing a roster slot", async ({ page }) => {
